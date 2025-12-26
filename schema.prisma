@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id        String    @id @default(uuid())
+  name      String
+  tax_id    String?
+  address   Json?
+  logo_url  String?
+  currency  String    @default("EUR")
+  locale    String    @default("es")
+  users     User[]
+  contacts  Contact[]
+  products  Product[]
+  invoices  Invoice[]
+  expenses  Expense[]
+  createdAt DateTime  @default(now())
+}
+
+model User {
+  id         String   @id @default(uuid())
+  company    Company  @relation(fields: [companyId], references: [id])
+  companyId  String
+  name       String?
+  email      String   @unique
+  password   String
+  role       String   @default("member")
+  createdAt  DateTime @default(now())
+}
+
+model Contact {
+  id        String   @id @default(uuid())
+  company    Company  @relation(fields: [companyId], references: [id])
+  companyId  String
+  name       String?
+  email      String?
+  tax_id     String?
+  address    Json?
+  type       String   @default("client") // client or vendor
+  createdAt  DateTime @default(now())
+  invoices   Invoice[]
+}
+
+model Product {
+  id         String   @id @default(uuid())
+  company    Company  @relation(fields: [companyId], references: [id])
+  companyId  String
+  name       String
+  sku        String?
+  unit_price Float
+  createdAt  DateTime @default(now())
+}
+
+model Invoice {
+  id          String      @id @default(uuid())
+  company     Company     @relation(fields: [companyId], references: [id])
+  companyId   String
+  contact     Contact?    @relation(fields: [contactId], references: [id])
+  contactId   String?
+  number      String?
+  series      String      @default("A")
+  date        DateTime    @default(now())
+  dueDate     DateTime?
+  status      String      @default("draft") // draft, issued, paid, overdue, canceled
+  subtotal    Float       @default(0)
+  taxTotal    Float       @default(0)
+  total       Float       @default(0)
+  currency    String      @default("EUR")
+  createdAt   DateTime    @default(now())
+  items       InvoiceItem[]
+  payments    Payment[]
+}
+
+model InvoiceItem {
+  id          String   @id @default(uuid())
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
+  invoiceId   String
+  description String?
+  qty         Float    @default(1)
+  unit_price  Float
+  tax_percent Float
+  line_total  Float
+}
+
+model Expense {
+  id         String   @id @default(uuid())
+  company    Company  @relation(fields: [companyId], references: [id])
+  companyId  String
+  date       DateTime @default(now())
+  amount     Float
+  category   String?
+  description String?
+  vendor      String?
+  receipt_url String?
+  deductible  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Payment {
+  id         String   @id @default(uuid())
+  invoice    Invoice  @relation(fields: [invoiceId], references: [id])
+  invoiceId  String
+  date       DateTime @default(now())
+  amount     Float
+  method     String?
+  createdAt  DateTime @default(now())
+}
